@@ -1,0 +1,15 @@
+# Local build scratch
+bin/
+obj/
+*.pdb
+*.user
+
+# OS/editor noise
+Thumbs.db
+Desktop.ini
+.vs/
+.vscode/
+
+# Evanesco runtime scratch should never be committed
+Evanesco-runtime/
+Evanesco-retired/
