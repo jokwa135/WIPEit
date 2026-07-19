@@ -4,22 +4,25 @@ using System.IO.Compression;
 
 namespace Evanesco
 {
-    internal sealed class ExifToolRuntime : IDisposable
+    internal sealed class ToolRuntime : IDisposable
     {
         private bool disposed;
 
         public string RuntimeDirectory { get; private set; }
-        public string ExecutablePath { get; private set; }
+        public string ExifToolPath { get; private set; }
+        public string FFmpegPath { get; private set; }
 
-        public ExifToolRuntime(Stream zipStream)
-            : this(zipStream, GetDefaultRuntimeRoot())
+        public ToolRuntime(Stream exifToolZip, Stream ffmpegZip)
+            : this(exifToolZip, ffmpegZip, GetDefaultRuntimeRoot())
         {
         }
 
-        internal ExifToolRuntime(Stream zipStream, string tempRoot)
+        internal ToolRuntime(Stream exifToolZip, Stream ffmpegZip, string tempRoot)
         {
-            if (zipStream == null)
-                throw new ArgumentNullException("zipStream");
+            if (exifToolZip == null)
+                throw new ArgumentNullException("exifToolZip");
+            if (ffmpegZip == null)
+                throw new ArgumentNullException("ffmpegZip");
             if (string.IsNullOrWhiteSpace(tempRoot))
                 throw new ArgumentException("Temp root is required.", "tempRoot");
 
@@ -30,17 +33,29 @@ namespace Evanesco
 
             try
             {
-                Extract(zipStream);
+                string exifToolDirectory = Path.Combine(RuntimeDirectory, "exiftool");
+                string ffmpegDirectory = Path.Combine(RuntimeDirectory, "ffmpeg");
+                Extract(exifToolZip, exifToolDirectory);
+                Extract(ffmpegZip, ffmpegDirectory);
 
-                string[] tools = Directory.GetFiles(
-                    RuntimeDirectory,
+                string[] exifTools = Directory.GetFiles(
+                    exifToolDirectory,
                     "exiftool(-k).exe",
                     SearchOption.AllDirectories);
-                if (tools.Length != 1)
-                    throw new InvalidDataException("ZIP must contain one exiftool(-k).exe.");
+                if (exifTools.Length != 1)
+                    throw new InvalidDataException("ExifTool ZIP must contain one exiftool(-k).exe.");
 
-                ExecutablePath = Path.Combine(Path.GetDirectoryName(tools[0]), "exiftool.exe");
-                File.Move(tools[0], ExecutablePath);
+                ExifToolPath = Path.Combine(Path.GetDirectoryName(exifTools[0]), "exiftool.exe");
+                File.Move(exifTools[0], ExifToolPath);
+
+                string[] ffmpegTools = Directory.GetFiles(
+                    ffmpegDirectory,
+                    "ffmpeg.exe",
+                    SearchOption.AllDirectories);
+                if (ffmpegTools.Length != 1)
+                    throw new InvalidDataException("FFmpeg ZIP must contain one ffmpeg.exe.");
+
+                FFmpegPath = ffmpegTools[0];
             }
             catch
             {
@@ -49,9 +64,10 @@ namespace Evanesco
             }
         }
 
-        private void Extract(Stream zipStream)
+        private static void Extract(Stream zipStream, string targetDirectory)
         {
-            string root = Path.GetFullPath(RuntimeDirectory)
+            Directory.CreateDirectory(targetDirectory);
+            string root = Path.GetFullPath(targetDirectory)
                 .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
                 + Path.DirectorySeparatorChar;
 
@@ -60,7 +76,7 @@ namespace Evanesco
                 foreach (ZipArchiveEntry entry in archive.Entries)
                 {
                     string relative = entry.FullName.Replace('/', Path.DirectorySeparatorChar);
-                    string destination = Path.GetFullPath(Path.Combine(RuntimeDirectory, relative));
+                    string destination = Path.GetFullPath(Path.Combine(targetDirectory, relative));
                     if (!destination.StartsWith(root, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("ZIP entry escapes runtime directory.");
 

@@ -18,10 +18,12 @@ namespace Evanesco
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
 
-                using (System.IO.Stream zip = typeof(Program).Assembly
+                using (System.IO.Stream exifToolZip = typeof(Program).Assembly
                     .GetManifestResourceStream("Evanesco.ExifTool.zip"))
-                using (ExifToolRuntime runtime = new ExifToolRuntime(zip))
-                    Application.Run(new MainForm(runtime.ExecutablePath));
+                using (System.IO.Stream ffmpegZip = typeof(Program).Assembly
+                    .GetManifestResourceStream("Evanesco.FFmpeg.zip"))
+                using (ToolRuntime runtime = new ToolRuntime(exifToolZip, ffmpegZip))
+                    Application.Run(new MainForm(runtime.ExifToolPath, runtime.FFmpegPath));
             }
         }
     }

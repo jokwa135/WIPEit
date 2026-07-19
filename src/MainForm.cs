@@ -10,19 +10,22 @@ namespace Evanesco
     internal sealed class MainForm : Form
     {
         private readonly string exifToolPath;
+        private readonly string ffmpegPath;
         private readonly Label dropLabel = new Label();
         private readonly TextBox pathBox = new TextBox();
         private readonly Button removeButton = new Button();
+        private readonly Button rewriteButton = new Button();
         private readonly TextBox outputBox = new TextBox();
         private string selectedPath;
         private bool running;
 
-        public MainForm(string exifToolPath)
+        public MainForm(string exifToolPath, string ffmpegPath)
         {
             this.exifToolPath = exifToolPath;
+            this.ffmpegPath = ffmpegPath;
             Text = "Evanesco";
-            ClientSize = new Size(520, 430);
-            MinimumSize = new Size(420, 360);
+            ClientSize = new Size(520, 470);
+            MinimumSize = new Size(420, 400);
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
@@ -43,7 +46,12 @@ namespace Evanesco
             removeButton.Text = "Remove Metadata";
             removeButton.Enabled = false;
             removeButton.Height = 36;
-            removeButton.Click += async delegate { await RemoveMetadataAsync(); };
+            removeButton.Click += async delegate { await RunAsync(null); };
+
+            rewriteButton.Text = "Rewrite Metadata...";
+            rewriteButton.Enabled = false;
+            rewriteButton.Height = 30;
+            rewriteButton.Click += OnRewriteClicked;
 
             outputBox.Multiline = true;
             outputBox.ReadOnly = true;
@@ -56,6 +64,7 @@ namespace Evanesco
             Controls.Add(dropLabel);
             Controls.Add(pathBox);
             Controls.Add(removeButton);
+            Controls.Add(rewriteButton);
             Controls.Add(outputBox);
 
             DragEnter += OnDragEnter;
@@ -74,7 +83,8 @@ namespace Evanesco
             dropLabel.SetBounds(margin, margin, width, 100);
             pathBox.SetBounds(margin, 128, width, 25);
             removeButton.SetBounds(margin, 165, width, 36);
-            outputBox.SetBounds(margin, 213, width, ClientSize.Height - 229);
+            rewriteButton.SetBounds(margin, 207, width, 30);
+            outputBox.SetBounds(margin, 249, width, ClientSize.Height - 265);
         }
 
         private void OnDragEnter(object sender, DragEventArgs e)
@@ -103,22 +113,57 @@ namespace Evanesco
             selectedPath = paths[0];
             pathBox.Text = selectedPath;
             outputBox.Clear();
-            removeButton.Enabled = File.Exists(selectedPath) || Directory.Exists(selectedPath);
+            UpdateButtons();
         }
 
-        private async Task RemoveMetadataAsync()
+        private async void OnRewriteClicked(object sender, EventArgs e)
         {
+            if (running || !HasSelection())
+                return;
+
+            RewriteProfile profile;
+            using (RewriteForm dialog = new RewriteForm())
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                    return;
+
+                profile = dialog.ResolveProfile();
+            }
+
+            await RunAsync(profile);
+        }
+
+        private bool HasSelection()
+        {
+            return selectedPath != null
+                && (File.Exists(selectedPath) || Directory.Exists(selectedPath));
+        }
+
+        private void UpdateButtons()
+        {
+            bool enabled = !running && HasSelection();
+            removeButton.Enabled = enabled;
+            rewriteButton.Enabled = enabled;
+        }
+
+        private async Task RunAsync(RewriteProfile profile)
+        {
+            if (running || !HasSelection())
+                return;
+
             string runPath = selectedPath;
             running = true;
-            removeButton.Enabled = false;
+            UpdateButtons();
             AllowDrop = false;
             dropLabel.AllowDrop = false;
-            outputBox.Text = "Running..." + Environment.NewLine;
+            outputBox.Text = (profile == null ? "Removing metadata..." : "Rewriting metadata...")
+                + Environment.NewLine;
 
             try
             {
-                string arguments = Core.BuildExifToolArguments(runPath);
-                ExifToolResult result = await ExifToolRunner.RunAsync(exifToolPath, arguments);
+                ToolResult result = profile == null
+                    ? await Remover.RemoveAsync(exifToolPath, ffmpegPath, runPath)
+                    : await Remover.RewriteAsync(exifToolPath, ffmpegPath, runPath, profile);
                 outputBox.Text = (result.Output + Environment.NewLine + "Exit code: " + result.ExitCode).Trim();
             }
             catch (Exception error)
@@ -130,7 +175,7 @@ namespace Evanesco
                 running = false;
                 AllowDrop = true;
                 dropLabel.AllowDrop = true;
-                removeButton.Enabled = File.Exists(selectedPath) || Directory.Exists(selectedPath);
+                UpdateButtons();
             }
         }
 

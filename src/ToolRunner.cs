@@ -6,21 +6,21 @@ using System.Threading.Tasks;
 
 namespace Evanesco
 {
-    internal sealed class ExifToolResult
+    internal sealed class ToolResult
     {
         public string Output { get; private set; }
         public int ExitCode { get; private set; }
 
-        public ExifToolResult(string output, int exitCode)
+        public ToolResult(string output, int exitCode)
         {
             Output = output;
             ExitCode = exitCode;
         }
     }
 
-    internal static class ExifToolRunner
+    internal static class ToolRunner
     {
-        public static Task<ExifToolResult> RunAsync(string executablePath, string arguments)
+        public static Task<ToolResult> RunAsync(string executablePath, string arguments)
         {
             return Task.Factory.StartNew(
                 delegate { return Run(executablePath, arguments); },
@@ -29,7 +29,7 @@ namespace Evanesco
                 TaskScheduler.Default);
         }
 
-        private static ExifToolResult Run(string executablePath, string arguments)
+        private static ToolResult Run(string executablePath, string arguments)
         {
             StringBuilder output = new StringBuilder();
             object outputLock = new object();
@@ -64,7 +64,7 @@ namespace Evanesco
                 stdoutDone.WaitOne();
                 stderrDone.WaitOne();
 
-                return new ExifToolResult(output.ToString().TrimEnd(), process.ExitCode);
+                return new ToolResult(output.ToString().TrimEnd(), process.ExitCode);
             }
         }
 
