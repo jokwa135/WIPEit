@@ -108,6 +108,12 @@ Evanesco works entirely offline. Your files never leave your computer.
 
 ---
 
+## Contributors
+
+- **OpenAI Codex** — development of the original public release
+
+---
+
 ## Build from source
 
 Requirements:
