@@ -1,0 +1,65 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Id="jokwa135.Evanesco"
+    Name="Evanesco"
+    Manufacturer="jokwa135"
+    Version="$(var.ProductVersion)"
+    UpgradeCode="C1199B87-B2E5-43AD-991C-F606C754A5E4"
+    Scope="perMachine"
+    InstallerVersion="500"
+    Compressed="yes">
+
+    <SummaryInformation
+      Description="Evanesco metadata privacy utility"
+      Manufacturer="jokwa135" />
+
+    <MajorUpgrade
+      DowngradeErrorMessage="A newer version of Evanesco is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="EvanescoIcon.ico" SourceFile="..\assets\Evanesco.ico" />
+    <Property Id="ARPPRODUCTICON" Value="EvanescoIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/jokwa135/Evanesco" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/jokwa135/Evanesco/issues" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="Evanesco" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="Evanesco" />
+    </StandardDirectory>
+
+    <Component Id="ApplicationFiles"
+               Directory="INSTALLFOLDER"
+               Guid="DC03D1FF-745C-41A6-A368-DC1CD8A7CA44">
+      <File Id="EvanescoExe"
+            Source="..\dist\Evanesco.exe"
+            KeyPath="yes">
+        <Shortcut Id="StartMenuShortcut"
+                  Directory="ApplicationProgramsFolder"
+                  Name="Evanesco"
+                  Description="Remove and rewrite file metadata locally"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Advertise="yes" />
+      </File>
+    </Component>
+
+    <Component Id="StartMenuFolder"
+               Directory="ApplicationProgramsFolder"
+               Guid="A97A7256-827E-4F49-87F2-A5AEACE3083C">
+      <RemoveFolder Id="RemoveApplicationProgramsFolder" On="uninstall" />
+      <RegistryValue Root="HKCU"
+                     Key="Software\jokwa135\Evanesco"
+                     Name="Installed"
+                     Type="integer"
+                     Value="1"
+                     KeyPath="yes" />
+    </Component>
+
+    <Feature Id="Complete" Title="Evanesco" Level="1">
+      <ComponentRef Id="ApplicationFiles" />
+      <ComponentRef Id="StartMenuFolder" />
+    </Feature>
+  </Package>
+</Wix>

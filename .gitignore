@@ -1,6 +1,9 @@
 # Local build scratch
 bin/
 obj/
+installer/bin/
+installer/obj/
+dist/*.msi
 *.pdb
 *.user
 

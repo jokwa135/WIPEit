@@ -130,6 +130,15 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 
 The build script verifies the ExifTool and FFmpeg vendor ZIPs by SHA-256, compiles and runs the unit tests, then produces `dist\Evanesco.exe`.
 
+Build the Microsoft Store MSI:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release.ps1
+```
+
+This produces `dist\Evanesco-1.2.0-x64.msi`. Store releases must be
+Authenticode-signed before submission.
+
 Run integration tests (uses the bundled FFmpeg for fixtures — nothing needed on PATH):
 
 ```powershell

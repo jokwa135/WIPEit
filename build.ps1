@@ -58,6 +58,7 @@ try {
         /reference:System.IO.Compression.FileSystem.dll `
         /resource:"$zip,Evanesco.ExifTool.zip" `
         /resource:"$ffmpegZip,Evanesco.FFmpeg.zip" `
+        (Join-Path $root "src\AssemblyInfo.cs") `
         (Join-Path $root "src\Program.cs") `
         (Join-Path $root "src\MainForm.cs") `
         (Join-Path $root "src\RewriteForm.cs") `
