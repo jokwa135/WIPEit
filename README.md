@@ -206,14 +206,24 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 
 The build script verifies the ExifTool and FFmpeg vendor ZIPs by SHA-256, compiles and runs the unit tests, then produces `dist\Evanesco.exe`.
 
-Build the Microsoft Store MSI:
+Build the Microsoft Store package:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release.ps1
 ```
 
-This produces `dist\Evanesco-1.3.0-x64.msi`. Store releases must be
-Authenticode-signed before submission.
+This produces `dist\Evanesco-1.3.0-x64.msix`, and requires the Windows 10/11 SDK
+for `MakeAppx.exe`.
+
+**The package is intentionally unsigned.** The Store re-signs MSIX packages with
+a Microsoft certificate during certification, so no code-signing certificate is
+required. (MSI and EXE submissions are the opposite — the Store does not re-sign
+those, which is why this project packages as MSIX.) A consequence is that the
+package cannot be side-loaded as-is; to install locally for testing, sign it with
+a self-signed certificate and trust that certificate on the test machine.
+
+The identity values in `packaging/AppxManifest.xml` are assigned by Partner
+Center and must match it exactly.
 
 Run integration tests (uses the bundled FFmpeg for fixtures — nothing needed on PATH):
 

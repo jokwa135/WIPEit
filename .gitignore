@@ -1,9 +1,9 @@
 # Local build scratch
 bin/
 obj/
-installer/bin/
-installer/obj/
 dist/*.msi
+dist/*.msix
+packaging/staging/
 *.pdb
 *.user
 

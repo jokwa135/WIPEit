@@ -54,7 +54,8 @@ All notable changes to Evanesco are documented here.
 
 ### Changed
 
-- EXE grows to ~82 MB (from ~48 MB) due to the added `ffprobe.exe`
+- EXE grows to ~85 MB (from ~48 MB) due to the added `ffprobe.exe` and `qpdf`
+- **Store packaging moved from MSI to MSIX.** The Store re-signs MSIX packages with a Microsoft certificate during certification, so no code-signing certificate is needed. MSI and EXE submissions are not re-signed and would have required a purchased certificate. `release.ps1` now builds an unsigned MSIX with `MakeAppx.exe`, and the WiX installer project has been retired
 
 ### Verified
 
