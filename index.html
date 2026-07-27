@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evanesco — offline metadata remover for Windows</title>
+<meta name="description" content="Evanesco removes identifying metadata from photos, videos, audio, PDFs, and Office documents, entirely offline on your Windows PC.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+
+<h1>Evanesco</h1>
+<p class="updated">Offline metadata remover for Windows</p>
+
+<p class="lede">Evanesco removes hidden metadata from photos, videos, audio,
+PDFs, and Office documents. It runs entirely on your PC — no account, no
+telemetry, no uploads.</p>
+
+<h2>What it removes</h2>
+
+<ul>
+  <li>EXIF, GPS, XMP, and IPTC data from images</li>
+  <li>Container and stream metadata from video and audio</li>
+  <li>H.264 bitstream SEI, the encoder identification carried inside the video
+      data itself, which survives an ordinary container remux</li>
+  <li>Chapters, embedded cover art, and telemetry data tracks</li>
+  <li>PDF and Office document metadata, with optional removal of comments,
+      speaker notes, and tracked change history</li>
+  <li>Windows <code>Zone.Identifier</code> download-origin data</li>
+  <li>File-system created, modified, and accessed timestamps</li>
+</ul>
+
+<h2>What it does not remove</h2>
+
+<p>Robust and forensic watermarks are built to survive re-encoding, and Evanesco
+does not remove them. Neither does it remove the camera sensor noise fingerprint
+that can link footage to an individual device — the Maximum video level reduces
+it but does not erase it — nor anything visible in the picture itself, such as
+burned-in timestamps or on-screen documents.</p>
+
+<p>Evanesco also removes C2PA Content Credentials, the standard used to mark
+AI-generated media. Platforms that rely on them to apply an automatic
+"AI-generated" label will not see them after processing.</p>
+
+<p>The <a href="privacy.html">privacy policy</a> states these limits in full.
+Evanesco modifies files in place and its changes cannot be undone; test on
+copies first.</p>
+
+<h2>Get it</h2>
+
+<p>Evanesco is free and open source under the MIT License.
+<a href="https://github.com/jokwa135/Evanesco">Source and releases are on
+GitHub</a>. Questions and bug reports go to the
+<a href="https://github.com/jokwa135/Evanesco/issues">issue tracker</a>.</p>
+
+<footer>
+<a href="https://github.com/jokwa135/Evanesco">GitHub</a> &middot;
+<a href="privacy.html">Privacy policy</a> &middot;
+MIT License &middot; Copyright &copy; 2026 jokwa135
+</footer>
+
+</main>
+</body>
+</html>
