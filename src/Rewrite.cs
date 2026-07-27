@@ -142,6 +142,32 @@ namespace Evanesco
                 .Append(' ');
         }
 
+        // Shared by the remux rewrite and the re-encode tiers so both stamp an
+        // identical identity. Fields left null stay cleared by -map_metadata -1.
+        public static void AppendProfileMetadata(StringBuilder builder, RewriteProfile profile)
+        {
+            if (builder == null)
+                throw new ArgumentNullException("builder");
+            if (profile == null)
+                throw new ArgumentNullException("profile");
+
+            if (!string.IsNullOrEmpty(profile.Make))
+                AppendMetadata(builder, "make=" + profile.Make);
+            if (!string.IsNullOrEmpty(profile.Model))
+                AppendMetadata(builder, "model=" + profile.Model);
+            if (!string.IsNullOrEmpty(profile.Software))
+                AppendMetadata(builder, "software=" + profile.Software);
+            if (!string.IsNullOrEmpty(profile.DateTimeExif))
+                AppendMetadata(builder, "creation_time=" + ToIsoDate(profile.DateTimeExif) + "Z");
+            if (!string.IsNullOrEmpty(profile.Artist))
+                AppendMetadata(builder, "artist=" + profile.Artist);
+            if (!string.IsNullOrEmpty(profile.Copyright))
+                AppendMetadata(builder, "copyright=" + profile.Copyright);
+            if (profile.GpsLat.HasValue && profile.GpsLon.HasValue)
+                AppendMetadata(builder, "location="
+                    + LocationIso6709(profile.GpsLat.Value, profile.GpsLon.Value));
+        }
+
         public static string BuildExifToolArguments(string path, RewriteProfile profile)
         {
             if (!File.Exists(path) && !Directory.Exists(path))
@@ -192,7 +218,11 @@ namespace Evanesco
             return builder.ToString();
         }
 
-        public static string BuildFFmpegArguments(string inputPath, string outputPath, RewriteProfile profile)
+        public static string BuildFFmpegArguments(
+            string inputPath,
+            string outputPath,
+            RewriteProfile profile,
+            string videoCodec)
         {
             if (!File.Exists(inputPath))
                 throw new ArgumentException("Input file does not exist.", "inputPath");
@@ -207,25 +237,17 @@ namespace Evanesco
             builder.Append("-map 0:V? -map 0:a? -map 0:s? ");
             builder.Append("-map_metadata -1 -map_chapters -1 ");
 
-            if (!string.IsNullOrEmpty(profile.Make))
-                AppendMetadata(builder, "make=" + profile.Make);
-            if (!string.IsNullOrEmpty(profile.Model))
-                AppendMetadata(builder, "model=" + profile.Model);
-            if (!string.IsNullOrEmpty(profile.Software))
-                AppendMetadata(builder, "software=" + profile.Software);
-            if (!string.IsNullOrEmpty(profile.DateTimeExif))
-                AppendMetadata(builder, "creation_time=" + ToIsoDate(profile.DateTimeExif) + "Z");
-            if (!string.IsNullOrEmpty(profile.Artist))
-                AppendMetadata(builder, "artist=" + profile.Artist);
-            if (!string.IsNullOrEmpty(profile.Copyright))
-                AppendMetadata(builder, "copyright=" + profile.Copyright);
-            if (profile.GpsLat.HasValue && profile.GpsLon.HasValue)
-                AppendMetadata(builder, "location="
-                    + LocationIso6709(profile.GpsLat.Value, profile.GpsLon.Value));
+            AppendProfileMetadata(builder, profile);
 
+            // use_metadata_tags routes make/model/software into the QuickTime
+            // "keys" atom. Without it the MP4 muxer silently drops all three --
+            // the same atom real iPhones use for com.apple.quicktime.make.
+            //
             // bitexact stops ffmpeg stamping its own "Lavf<version>" encoder tag,
             // which would otherwise leak straight back in as new metadata.
             builder.Append("-c copy ");
+            builder.Append(Core.BuildSeiFilterArgument(videoCodec));
+            builder.Append("-movflags use_metadata_tags ");
             builder.Append("-fflags +bitexact -flags:v +bitexact -flags:a +bitexact ");
             builder.Append(Core.QuoteWindowsArgument(outputPath));
             return builder.ToString();

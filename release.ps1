@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "1.2.0",
+    [string]$Version = "1.3.0",
     [string]$Dotnet = "D:\AI\Runtimes\dotnet-sdk\dotnet.exe"
 )
 

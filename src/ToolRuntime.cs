@@ -11,18 +11,23 @@ namespace Evanesco
         public string RuntimeDirectory { get; private set; }
         public string ExifToolPath { get; private set; }
         public string FFmpegPath { get; private set; }
+        public string FFprobePath { get; private set; }
+        public string QpdfPath { get; private set; }
 
-        public ToolRuntime(Stream exifToolZip, Stream ffmpegZip)
-            : this(exifToolZip, ffmpegZip, GetDefaultRuntimeRoot())
+        public ToolRuntime(Stream exifToolZip, Stream ffmpegZip, Stream qpdfZip)
+            : this(exifToolZip, ffmpegZip, qpdfZip, GetDefaultRuntimeRoot())
         {
         }
 
-        internal ToolRuntime(Stream exifToolZip, Stream ffmpegZip, string tempRoot)
+        internal ToolRuntime(
+            Stream exifToolZip, Stream ffmpegZip, Stream qpdfZip, string tempRoot)
         {
             if (exifToolZip == null)
                 throw new ArgumentNullException("exifToolZip");
             if (ffmpegZip == null)
                 throw new ArgumentNullException("ffmpegZip");
+            if (qpdfZip == null)
+                throw new ArgumentNullException("qpdfZip");
             if (string.IsNullOrWhiteSpace(tempRoot))
                 throw new ArgumentException("Temp root is required.", "tempRoot");
 
@@ -35,8 +40,10 @@ namespace Evanesco
             {
                 string exifToolDirectory = Path.Combine(RuntimeDirectory, "exiftool");
                 string ffmpegDirectory = Path.Combine(RuntimeDirectory, "ffmpeg");
+                string qpdfDirectory = Path.Combine(RuntimeDirectory, "qpdf");
                 Extract(exifToolZip, exifToolDirectory);
                 Extract(ffmpegZip, ffmpegDirectory);
+                Extract(qpdfZip, qpdfDirectory);
 
                 string[] exifTools = Directory.GetFiles(
                     exifToolDirectory,
@@ -56,6 +63,26 @@ namespace Evanesco
                     throw new InvalidDataException("FFmpeg ZIP must contain one ffmpeg.exe.");
 
                 FFmpegPath = ffmpegTools[0];
+
+                string[] ffprobeTools = Directory.GetFiles(
+                    ffmpegDirectory,
+                    "ffprobe.exe",
+                    SearchOption.AllDirectories);
+                if (ffprobeTools.Length != 1)
+                    throw new InvalidDataException("FFmpeg ZIP must contain one ffprobe.exe.");
+
+                FFprobePath = ffprobeTools[0];
+
+                // qpdf.exe is a thin launcher; its DLLs must stay beside it, so
+                // the whole package is extracted into one directory.
+                string[] qpdfTools = Directory.GetFiles(
+                    qpdfDirectory,
+                    "qpdf.exe",
+                    SearchOption.AllDirectories);
+                if (qpdfTools.Length != 1)
+                    throw new InvalidDataException("qpdf ZIP must contain one qpdf.exe.");
+
+                QpdfPath = qpdfTools[0];
             }
             catch
             {

@@ -1,5 +1,39 @@
 # Evanesco release notes
 
+## v1.3.0
+
+Deeper cleaning, Office document support, and an honest account of the limits.
+
+### Features
+
+- **H.264 bitstream SEI stripping** — removes encoder identification carried *inside* the video data, not just the container: the x264 build string, the full encode parameter list, timecode, and vendor UUIDs. A container remux never touched this
+- **Office and OpenDocument support** — DOCX, XLSX, PPTX and ODT, ODS, ODP are now cleaned instead of skipped. ExifTool can read these properties but cannot write them, so Evanesco rewrites the package directly. Document content is copied through untouched
+- **Three video cleaning levels** — Standard (lossless remux), Deep (re-encode, replaces the source device's compression fingerprint), Maximum (adds denoising and halves the resolution to reduce camera sensor-noise identification). Optional crop region and resolution restore
+- **Clean to a copy** — writes the result alongside the original and leaves the source byte-for-byte untouched. Any option that could invalidate a file switches this on automatically
+- **Verification pass** — re-reads the file after cleaning and reports what was removed, what survived, and what was deliberately left alone with the reason
+- **Presets and a settings dialog** — Quick, Thorough, Maximum, or Custom on the front screen; per-layer options tucked into tabs
+- **Alternate data stream removal** and optional **filename neutralisation**
+- **JPEG quantization table normalisation** — camera and editor compression signatures that survive tag stripping (opt-in; re-encodes the image)
+- **PDF rebuilding via bundled qpdf** — ExifTool hides PDF metadata but leaves it in the file. Rebuilding physically discards it (opt-in; outlines, attachments, and form definitions are not carried over)
+- **Document content sanitisation** — optional removal of comments, speaker notes, and tracked change history (with revision-id fingerprints), each a separate opt-in. Hidden worksheets are reported by name and only removed on request, because visible sheets often reference them
+- **Progress and cancellation** for long re-encodes; cancelling leaves the original untouched
+
+### Fixed
+
+- Rewrite now stamps make, model, and software on MP4 files. Earlier versions silently dropped all three, which left Generic mode writing only a date
+
+### Known limitations
+
+- HEVC encoder SEI lives in `hvcC` extradata and cannot be removed by stream copy; the Deep and Maximum levels replace it by re-encoding
+- Robust and forensic watermarks, camera sensor fingerprints (PRNU), and anything visible in the picture are not removed. The documentation now says so plainly
+- C2PA Content Credentials are removed along with all other metadata, so platforms relying on them to auto-label AI-generated media will not see them
+- The hidden areas of cropped images in Office documents are not removed; Word stores the full original and crops only for display
+- Embedded object removal and PDF form flattening are not implemented, and are absent from the UI rather than shown disabled
+
+### Warning
+
+Evanesco modifies files in place unless you enable Clean to a copy. Test on copies first.
+
 ## v1.2.0
 
 Total removal (in-file + filesystem) and a metadata rewrite window.

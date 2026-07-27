@@ -22,8 +22,12 @@ namespace Evanesco
                     .GetManifestResourceStream("Evanesco.ExifTool.zip"))
                 using (System.IO.Stream ffmpegZip = typeof(Program).Assembly
                     .GetManifestResourceStream("Evanesco.FFmpeg.zip"))
-                using (ToolRuntime runtime = new ToolRuntime(exifToolZip, ffmpegZip))
-                    Application.Run(new MainForm(runtime.ExifToolPath, runtime.FFmpegPath));
+                using (System.IO.Stream qpdfZip = typeof(Program).Assembly
+                    .GetManifestResourceStream("Evanesco.Qpdf.zip"))
+                using (ToolRuntime runtime = new ToolRuntime(exifToolZip, ffmpegZip, qpdfZip))
+                    Application.Run(new MainForm(
+                        runtime.ExifToolPath, runtime.FFmpegPath,
+                        runtime.FFprobePath, runtime.QpdfPath));
             }
         }
     }

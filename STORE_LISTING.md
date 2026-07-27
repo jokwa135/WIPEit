@@ -32,10 +32,18 @@ Evanesco can remove:
 
 - EXIF, GPS, XMP, and IPTC data from supported images
 - Container and stream metadata from supported video and audio files
+- H.264 bitstream SEI, which carries encoder identification inside the video
+  data itself and survives an ordinary container remux
 - Chapters, embedded cover art, and telemetry data tracks
 - PDF metadata
 - Windows Zone.Identifier download-origin data
 - File-system created, modified, and accessed timestamps
+
+Video offers three cleaning levels. Standard is a lossless remux with no quality
+loss. Deep re-encodes to replace the source device's compression fingerprint.
+Maximum adds denoising and halves the resolution to reduce camera sensor-noise
+identification, at a visible cost to image quality. Deep and Maximum support a
+crop region for removing burned-in text.
 
 Rewrite Metadata lets you replace existing metadata with a generic, randomized,
 or custom identity.
@@ -46,13 +54,35 @@ requires no account, and never uploads your files.
 Important: Evanesco modifies selected files in place. Its changes cannot be
 undone. Test on copies before processing important files.
 
-Office files such as DOCX, XLSX, and PPTX are not supported. PDF cleanup is
-incremental and may not physically remove prior PDF object data.
+What Evanesco does not remove: robust or forensic watermarks, which are built to
+survive re-encoding; the camera sensor noise fingerprint that can link footage to
+an individual device (the Maximum level reduces it but does not erase it);
+anything visible in the picture, such as burned-in timestamps or watermarks; and,
+at the Standard level, encoder identification stored in HEVC extradata, which no
+stream-copy method can reach.
+
+Evanesco also removes C2PA Content Credentials, the standard used to mark
+AI-generated media. Platforms that rely on them to apply an automatic
+"AI-generated" label will not see them after processing.
+
+Office documents can optionally have comments, speaker notes, and tracked change
+history removed. Hidden worksheets are reported by name and only removed if you
+ask, because visible sheets often reference them. The hidden areas of cropped
+images are not removed.
+
+Office files such as DOCX, XLSX, and PPTX are supported. PDF cleanup is
+incremental by default and may not physically remove prior PDF object data; an
+optional rebuild reconstructs the document so it does, at the cost of dropping
+document outlines, attachments, and form definitions.
 
 ## Features
 
 - Fully offline file processing
 - Removes image, video, audio, and PDF metadata
+- Strips H.264 bitstream SEI encoder identification
+- Three video cleaning levels, from lossless to aggressive
+- Optional crop region for burned-in text
+- Progress display and cancellation for long operations
 - Recursive folder processing
 - Removes Windows download-origin data
 - Resets file-system timestamps
@@ -62,9 +92,13 @@ incremental and may not physically remove prior PDF object data.
 
 ## What's new
 
-Version 1.2.0 adds complete video and audio metadata removal, file-system
-metadata cleanup, and a Rewrite Metadata window with generic, randomized, and
-custom profiles.
+Version 1.3.0 adds H.264 bitstream SEI stripping, which removes encoder
+identification carried inside the video data rather than in the container. Video
+now offers three cleaning levels — Standard (lossless), Deep, and Maximum — with
+an optional crop region, progress display, and cancellation. Rewrite Metadata now
+correctly stamps make, model, and software on MP4 files, which earlier versions
+silently dropped. Documentation now states plainly what Evanesco does not
+remove.
 
 ## Search terms
 
