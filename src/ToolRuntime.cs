@@ -32,6 +32,7 @@ namespace Evanesco
                 throw new ArgumentException("Temp root is required.", "tempRoot");
 
             Directory.CreateDirectory(tempRoot);
+            PurgeRetiredRuntimes();
             MoveStaleRuntimes(tempRoot);
             RuntimeDirectory = Path.Combine(tempRoot, "Evanesco-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(RuntimeDirectory);
@@ -150,6 +151,43 @@ namespace Evanesco
                     // Later startup retries stale runtime cleanup.
                 }
             }
+        }
+
+        // A runtime directory is moved rather than deleted on shutdown, because
+        // antivirus or a lingering handle can still hold the extracted tools and
+        // deletion would fail. Nothing used to empty the destination, so every
+        // launch leaked its ~230 MB of tools permanently.
+        //
+        // Startup is the safe moment to finish the job: whatever is in there is
+        // from an earlier run and no longer in use. Only directories this class
+        // created are touched, so a misconfigured EVANESCO_FORDELETION_ROOT
+        // cannot cause unrelated files to be removed.
+        internal static int PurgeRetiredRuntimes()
+        {
+            string retiredRoot = GetForDeletionRoot();
+            if (!Directory.Exists(retiredRoot))
+                return 0;
+
+            int purged = 0;
+            foreach (string directory in Directory.GetDirectories(
+                retiredRoot, "Evanesco-*", SearchOption.TopDirectoryOnly))
+            {
+                try
+                {
+                    Directory.Delete(directory, true);
+                    purged++;
+                }
+                catch (IOException)
+                {
+                    // Still locked. A later startup will collect it.
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    // Read-only or access-denied; leave it rather than fail launch.
+                }
+            }
+
+            return purged;
         }
 
         private static void MoveStaleRuntimes(string tempRoot)

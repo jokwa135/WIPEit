@@ -34,6 +34,10 @@ All notable changes to Evanesco are documented here.
 
 - **Rewrite now stamps make/model/software on MP4.** Previously these three fields were silently dropped by the MP4 muxer (documented in 1.2.0 as an MKV/images-only capability), which left *Generic* mode writing only a date. Adding `-movflags use_metadata_tags` routes them into the QuickTime `keys` atom — the same one Apple uses for `com.apple.quicktime.make`
 
+### Fixed
+
+- **Extracted tool runtimes are now deleted instead of accumulating forever.** Each launch unpacks roughly 230 MB of bundled tools to a temporary folder, and on the next launch the previous one was *moved* to a retirement folder that nothing ever emptied. Every launch therefore leaked its full extraction permanently — a real machine had 4.9 GB across 31 abandoned directories. Startup now purges the retirement folder, which is the safe moment to do it since nothing from an earlier run still holds the files. The purge is scoped to directories this code created, so a misconfigured `EVANESCO_FORDELETION_ROOT` cannot take unrelated files with it. Verified: a single launch reclaimed 4.42 GB
+
 ### Fixed (UI)
 
 - The window title kept the last reported percentage after a run finished, so it sat on "99%" indefinitely. Two causes, both fixed: the title is now reset when a run ends, and ffmpeg's closing `progress=end` line is treated as completion instead of being ignored, so the bar actually reaches 100

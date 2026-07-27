@@ -315,6 +315,55 @@ internal static class Tests
         True("stale runtime moved to fordeletion", FindMarkerInForDeletion(marker));
     }
 
+    private static void RetiredRuntimePurgeTest()
+    {
+        string retiredRoot = Path.Combine(
+            @"D:\AI\Runtimes\Evanesco\Temp", "PurgeTest-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(retiredRoot);
+
+        string prior = Environment.GetEnvironmentVariable("EVANESCO_FORDELETION_ROOT");
+        try
+        {
+            Environment.SetEnvironmentVariable("EVANESCO_FORDELETION_ROOT", retiredRoot);
+
+            // Two abandoned runtimes, each with content, plus an unrelated
+            // folder that must survive.
+            for (int i = 0; i < 2; i++)
+            {
+                string stale = Path.Combine(
+                    retiredRoot, "Evanesco-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(Path.Combine(stale, "ffmpeg"));
+                File.WriteAllText(Path.Combine(stale, "ffmpeg", "ffmpeg.exe"), "payload");
+            }
+
+            string unrelated = Path.Combine(retiredRoot, "SomethingElse");
+            Directory.CreateDirectory(unrelated);
+            File.WriteAllText(Path.Combine(unrelated, "keep.txt"), "not ours");
+
+            Equal(
+                "purge removes abandoned runtimes",
+                "2",
+                ToolRuntime.PurgeRetiredRuntimes().ToString());
+            Equal(
+                "purge leaves nothing of its own behind",
+                "0",
+                Directory.GetDirectories(retiredRoot, "Evanesco-*").Length.ToString());
+
+            // The purge is scoped by name, so a misconfigured retirement root
+            // cannot take unrelated files with it.
+            True("purge spares unrelated folders", Directory.Exists(unrelated));
+            True("purge spares unrelated files",
+                File.Exists(Path.Combine(unrelated, "keep.txt")));
+
+            // Running against an empty root must be a no-op, not an error.
+            Equal("purge is idempotent", "0", ToolRuntime.PurgeRetiredRuntimes().ToString());
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("EVANESCO_FORDELETION_ROOT", prior);
+        }
+    }
+
     private static void RunnerDualStreamTest()
     {
         string script = Path.Combine(
@@ -1584,6 +1633,7 @@ internal static class Tests
         MissingFFmpegTest();
         DefaultRuntimeRootTest();
         StaleRuntimeTest();
+        RetiredRuntimePurgeTest();
         RunnerDualStreamTest();
 
         Console.WriteLine(failures == 0 ? "ALL PASS" : failures + " FAILED");
