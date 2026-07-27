@@ -1,0 +1,14 @@
+# Structured reports only. A blank issue almost never contains the output box
+# contents, which is the one thing that makes a report actionable.
+blank_issues_enabled: false
+
+contact_links:
+  - name: What Evanesco cannot remove
+    url: https://github.com/jokwa135/Evanesco#what-evanesco-does-not-remove
+    about: >
+      Watermarks, camera sensor fingerprints, burned-in text, and HEVC extradata
+      are documented limits rather than bugs. Please read this first.
+
+  - name: Support and FAQ
+    url: https://github.com/jokwa135/Evanesco/blob/master/SUPPORT.md
+    about: Common questions, including the SmartScreen warning and the app's size.

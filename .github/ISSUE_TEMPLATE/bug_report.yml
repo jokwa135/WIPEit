@@ -1,0 +1,79 @@
+name: Bug report
+description: Something did not work the way it should have
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before filing, please check [what Evanesco does not remove](https://github.com/jokwa135/Evanesco#what-evanesco-does-not-remove).
+        Robust watermarks, camera sensor fingerprints, and anything visible in the
+        picture are not removable — those are documented limits, not bugs.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you expect, and what did you get instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: output
+    attributes:
+      label: Output from the app
+      description: >
+        Paste everything from the black output box at the bottom of the window,
+        including the Verification section. This is usually enough on its own to
+        identify the problem.
+      render: text
+    validations:
+      required: true
+
+  - type: dropdown
+    id: level
+    attributes:
+      label: Which preset or level was selected
+      options:
+        - Quick
+        - Thorough
+        - Maximum
+        - Custom
+        - Not sure
+    validations:
+      required: true
+
+  - type: input
+    id: filetype
+    attributes:
+      label: File type
+      description: The extension, and the source if you know it (e.g. "mp4, recorded on an iPhone").
+      placeholder: e.g. docx from Word 2021
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Evanesco version
+      description: Shown in the file properties of Evanesco.exe, or the Store listing.
+      placeholder: e.g. 1.3.0
+    validations:
+      required: true
+
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: e.g. Windows 11 23H2
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Confirmation
+      options:
+        - label: I was working on a copy, or I still have the original file
+          required: false
+        - label: I checked the documented limitations above
+          required: true

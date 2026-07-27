@@ -156,6 +156,21 @@ Evanesco works entirely offline. Your files never leave your computer.
 
 ---
 
+## Support
+
+Free and open source, maintained best-effort. Problems go on the
+[issue tracker](https://github.com/jokwa135/Evanesco/issues) — please include the
+contents of the app's output box, which usually identifies the cause on its own.
+
+[SUPPORT.md](SUPPORT.md) answers the common questions, including the SmartScreen
+warning on the unsigned GitHub build and why the download is as large as it is.
+
+Check [what Evanesco does not remove](#what-evanesco-does-not-remove) before
+reporting a bug — several frequently reported "failures" are documented limits
+that no metadata tool can overcome.
+
+---
+
 ## Built with
 
 - **C# / Windows Forms** — no framework install required
