@@ -100,6 +100,41 @@ correctly stamps make, model, and software on MP4 files, which earlier versions
 silently dropped. Documentation now states plainly what Evanesco does not
 remove.
 
+## Restricted capability justification
+
+Partner Center requires a written justification for the `runFullTrust`
+capability. Paste this into the submission's restricted capability field:
+
+> Evanesco is a packaged Win32 desktop application, not a UWP app. It requires
+> runFullTrust for two reasons.
+>
+> First, its core function is reading and rewriting user-selected files and
+> folders anywhere on disk. The user drags a file or folder onto the window and
+> the application removes metadata in place, or writes a cleaned copy alongside
+> the original. Recursive folder processing is a primary feature.
+>
+> Second, it launches bundled command-line tools as child processes — ExifTool,
+> FFmpeg, FFprobe, and qpdf — which do the actual metadata removal and media
+> processing.
+>
+> Neither arbitrary file system access nor child process creation is available
+> to an AppContainer application. The app makes no network connections, collects
+> no telemetry, and requires no account; it operates entirely offline on files
+> the user explicitly selects.
+
+## Screenshots
+
+`packaging/Screenshots/01-main-window.png` (1366x768) shows the main window.
+Additional screenshots of the Settings tabs (Video, Images, Documents,
+Filesystem) are worth adding before submission — a single screenshot of an empty
+window undersells the product.
+
+## Privacy policy URL
+
+Required for submission. `PRIVACY.md` in this repository is the source, but
+reviewers sometimes reject raw file links; a rendered GitHub page or a hosted
+copy is safer.
+
 ## Search terms
 
 - metadata remover
