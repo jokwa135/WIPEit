@@ -1,0 +1,47 @@
+[package]
+name = "wipeit"
+version = "2.0.0"
+description = "Cross-platform local metadata & forensic cleaner"
+authors = ["jokwa135"]
+license = "MIT"
+repository = "https://github.com/jokwa135/WIPEit"
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "wipeit_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "wipeit"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["devtools"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+quick-xml = "0.37"
+filetime = "0.2"
+chrono = { version = "0.4", features = ["serde"] }
+rand = "0.8"
+walkdir = "2"
+directories = "5"
+thiserror = "2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Console",
+  "Win32_System_Threading",
+] }
+
+[dev-dependencies]
+tempfile = "3"
