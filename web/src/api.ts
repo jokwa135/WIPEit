@@ -9,6 +9,7 @@ import type {
   CleanFileResult,
   CleanOptions,
   CleanPreset,
+  CustomProfile,
   InspectReport,
   RewriteMode,
   RewriteProfile,
@@ -40,6 +41,59 @@ export async function getPresetOptions(preset: CleanPreset): Promise<CleanOption
     return fallbackPreset(preset);
   }
   return invoke<CleanOptions>('get_preset_options', { preset });
+}
+
+const PROFILES_STORAGE_KEY = 'wipeit.custom_profiles';
+
+function readStoredProfiles(): CustomProfile[] {
+  try {
+    const raw = window.localStorage.getItem(PROFILES_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as CustomProfile[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredProfiles(profiles: CustomProfile[]): void {
+  try {
+    window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(profiles));
+  } catch {
+    // Ignore storage quota / private mode errors in web preview
+  }
+}
+
+export async function listCustomProfiles(): Promise<CustomProfile[]> {
+  if (!isTauri()) {
+    return readStoredProfiles();
+  }
+  return invoke<CustomProfile[]>('list_custom_profiles');
+}
+
+export async function saveProfile(profile: CustomProfile): Promise<CustomProfile[]> {
+  if (!isTauri()) {
+    const existing = readStoredProfiles();
+    const idx = existing.findIndex(
+      (p) => p.name.toLowerCase() === profile.name.toLowerCase()
+    );
+    const next =
+      idx >= 0
+        ? existing.map((p, i) => (i === idx ? profile : p))
+        : [...existing, profile];
+    writeStoredProfiles(next);
+    return next;
+  }
+  return invoke<CustomProfile[]>('save_profile', { profile });
+}
+
+export async function removeProfile(name: string): Promise<CustomProfile[]> {
+  if (!isTauri()) {
+    const next = readStoredProfiles().filter(
+      (p) => p.name.toLowerCase() !== name.toLowerCase()
+    );
+    writeStoredProfiles(next);
+    return next;
+  }
+  return invoke<CustomProfile[]>('remove_profile', { name });
 }
 
 export async function getRewriteProfile(

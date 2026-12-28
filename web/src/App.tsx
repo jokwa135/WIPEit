@@ -29,11 +29,14 @@ import {
   getRewriteProfile,
   getToolsDiagnostics,
   inspectFiles,
+  listCustomProfiles,
   listenDragDrop,
   listenWipeProgress,
   openExternal,
   pickFiles,
   pickFolder,
+  removeProfile,
+  saveProfile,
   startWipeBatch,
   windowControls,
 } from './api';
@@ -41,7 +44,10 @@ import type {
   CleanFileResult,
   CleanOptions,
   CleanPreset,
+  CustomProfile,
+  DiffEntry,
   EncodeTier,
+  FindingAction,
   MetadataCategory,
   NavTab,
   OutputMode,
@@ -90,6 +96,8 @@ export const App: React.FC = () => {
 
   const [preset, setPreset] = useState<CleanPreset>('standard');
   const [options, setOptions] = useState<CleanOptions>(() => fallbackPreset('standard'));
+  const [customProfiles, setCustomProfiles] = useState<CustomProfile[]>([]);
+  const [activeProfileName, setActiveProfileName] = useState<string | null>(null);
 
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
@@ -132,6 +140,9 @@ export const App: React.FC = () => {
       const sampleItems = buildPreviewQueue();
       setQueue(sampleItems);
       setSelectedPath(sampleItems[0].path);
+      setCustomProfiles(buildPreviewProfiles());
+    } else {
+      void listCustomProfiles().then(setCustomProfiles);
     }
   }, []);
 
@@ -223,6 +234,7 @@ export const App: React.FC = () => {
 
   async function handleSelectPreset(next: CleanPreset) {
     setPreset(next);
+    setActiveProfileName(null);
     const built = await getPresetOptions(next);
     setOptions((prev) => ({
       ...built,
@@ -232,6 +244,7 @@ export const App: React.FC = () => {
 
   function updateOptions(mutator: (prev: CleanOptions) => CleanOptions) {
     setPreset('custom');
+    setActiveProfileName(null);
     setOptions((prev) => {
       const next = mutator(prev);
       if (next.documents.remove_hidden_sheets) {
@@ -239,6 +252,31 @@ export const App: React.FC = () => {
       }
       return next;
     });
+  }
+
+  async function handleSaveCustomProfile(rawName: string) {
+    const name = rawName.trim();
+    if (!name) return;
+    const saved = await saveProfile({ name, options });
+    setCustomProfiles(saved);
+    setActiveProfileName(name);
+  }
+
+  function handleLoadCustomProfile(profile: CustomProfile) {
+    setPreset('custom');
+    setActiveProfileName(profile.name);
+    setOptions({
+      ...profile.options,
+      output: profile.options.documents.remove_hidden_sheets ? 'copy' : profile.options.output,
+    });
+  }
+
+  async function handleRemoveCustomProfile(name: string) {
+    const next = await removeProfile(name);
+    setCustomProfiles(next);
+    setActiveProfileName((curr) =>
+      curr && curr.toLowerCase() === name.toLowerCase() ? null : curr
+    );
   }
 
   async function handleRunWipe(overrideProfile?: RewriteProfile | null) {
@@ -834,8 +872,13 @@ export const App: React.FC = () => {
               options={options}
               theme={theme}
               tools={tools}
+              profiles={customProfiles}
+              activeProfileName={activeProfileName}
               onTheme={setTheme}
               onUpdate={updateOptions}
+              onSaveProfile={handleSaveCustomProfile}
+              onLoadProfile={handleLoadCustomProfile}
+              onRemoveProfile={handleRemoveCustomProfile}
             />
           )}
 
@@ -902,6 +945,23 @@ interface InspectViewProps {
   canExport: boolean;
 }
 
+interface InspectRow {
+  category: MetadataCategory;
+  group: string;
+  name: string;
+  value: string;
+  sensitive: boolean;
+  removed: boolean;
+  modified: DiffEntry | null;
+}
+
+const FINDING_BADGE: Record<FindingAction, { label: string; cls: string }> = {
+  failed: { label: 'Failed', cls: 'pill-critical' },
+  reported: { label: 'Notice', cls: 'pill-medium' },
+  removed: { label: 'Removed', cls: 'pill-clean' },
+  removed_opt_in: { label: 'Removed', cls: 'pill-clean' },
+};
+
 const InspectView: React.FC<InspectViewProps> = ({
   queue,
   activeItem,
@@ -912,24 +972,58 @@ const InspectView: React.FC<InspectViewProps> = ({
   const report = activeItem.before;
   const diff = activeItem.result?.diff ?? null;
   const after = activeItem.result?.after ?? null;
+  const warnings = report?.warnings ?? [];
+  const findings = activeItem.result?.findings ?? [];
 
   const grouped = useMemo(() => {
-    const groups = new Map<MetadataCategory, NonNullable<typeof report>['fields']>();
+    const removedKeys = new Set<string>();
+    for (const d of diff?.removed ?? []) {
+      removedKeys.add(`${d.group}:${d.name}`);
+    }
+    const modifiedMap = new Map<string, DiffEntry>();
+    for (const d of diff?.modified ?? []) {
+      modifiedMap.set(`${d.group}:${d.name}`, d);
+    }
+
+    const groups = new Map<MetadataCategory, InspectRow[]>();
+    const seen = new Set<string>();
+
     for (const f of report?.fields ?? []) {
+      const key = `${f.group}:${f.name}`;
+      seen.add(key);
       const list = groups.get(f.category) ?? [];
-      list.push(f);
+      list.push({
+        category: f.category,
+        group: f.group,
+        name: f.name,
+        value: f.value,
+        sensitive: f.sensitive,
+        removed: removedKeys.has(key),
+        modified: modifiedMap.get(key) ?? null,
+      });
       groups.set(f.category, list);
     }
-    return Array.from(groups.entries());
-  }, [report]);
 
-  const removedKeys = useMemo(() => {
-    const s = new Set<string>();
-    for (const d of diff?.removed ?? []) {
-      s.add(`${d.group}:${d.name}`);
+    for (const d of diff?.modified ?? []) {
+      const key = `${d.group}:${d.name}`;
+      if (seen.has(key)) continue;
+      const list = groups.get(d.category) ?? [];
+      list.push({
+        category: d.category,
+        group: d.group,
+        name: d.name,
+        value: d.after ?? '',
+        sensitive: false,
+        removed: false,
+        modified: d,
+      });
+      groups.set(d.category, list);
     }
-    return s;
-  }, [diff]);
+
+    return Array.from(groups.entries());
+  }, [report, diff]);
+
+  const hasContent = grouped.length > 0 || warnings.length > 0 || findings.length > 0;
 
   return (
     <>
@@ -994,39 +1088,106 @@ const InspectView: React.FC<InspectViewProps> = ({
         </div>
       </div>
 
-      {grouped.length === 0 ? (
+      {!hasContent ? (
         <div className="empty-panel">
           <Check size={28} color="var(--ok)" />
           <span>Clean</span>
         </div>
       ) : (
-        grouped.map(([cat, fields]) => (
-          <div key={cat}>
-            <h2 className="section-heading">{CATEGORY_LABELS[cat]}</h2>
-            <div className="kv-list">
-              {fields.map((f, idx) => {
-                const isRemoved = removedKeys.has(`${f.group}:${f.name}`);
-                return (
-                  <div className="kv-row" key={`${f.group}-${f.name}-${idx}`}>
-                    <span className="kv-key">{f.name}</span>
-                    <span className={`kv-val ${isRemoved ? 'struck' : ''}`}>{f.value}</span>
+        <>
+          {grouped.map(([cat, rows]) => (
+            <div key={cat}>
+              <h2 className="section-heading">{CATEGORY_LABELS[cat]}</h2>
+              <div className="kv-list">
+                {rows.map((row, idx) => (
+                  <div className="kv-row" key={`${row.group}-${row.name}-${idx}`}>
+                    <span className="kv-key">{row.name}</span>
+                    {row.modified ? (
+                      <span className="kv-val-diff">
+                        {row.modified.before !== null && (
+                          <>
+                            <span className="kv-val struck">{row.modified.before}</span>
+                            <span className="kv-arrow" aria-hidden="true">→</span>
+                          </>
+                        )}
+                        <span className="kv-val kv-val-after">{row.modified.after ?? ''}</span>
+                      </span>
+                    ) : (
+                      <span className={`kv-val ${row.removed ? 'struck' : ''}`}>{row.value}</span>
+                    )}
                     <span
                       className={`pill ${
-                        isRemoved
-                          ? 'pill-clean'
-                          : f.sensitive
-                            ? 'pill-high'
-                            : 'pill-neutral'
+                        row.modified
+                          ? 'pill-rewritten'
+                          : row.removed
+                            ? 'pill-clean'
+                            : row.sensitive
+                              ? 'pill-high'
+                              : 'pill-neutral'
                       }`}
                     >
-                      {isRemoved ? 'Removed' : f.group}
+                      {row.modified ? 'Rewritten' : row.removed ? 'Removed' : row.group}
                     </span>
                   </div>
-                );
-              })}
+                ))}
+              </div>
             </div>
-          </div>
-        ))
+          ))}
+
+          {warnings.length > 0 && (
+            <div>
+              <h2 className="section-heading">Warnings</h2>
+              <div className="kv-list">
+                {warnings.map((w, idx) => {
+                  const sep = w.indexOf(':');
+                  const hasPair = sep > 0 && sep < 36;
+                  return (
+                    <div
+                      className={hasPair ? 'kv-row' : 'kv-row kv-row-single'}
+                      key={`warn-${idx}`}
+                    >
+                      {hasPair ? (
+                        <>
+                          <span className="kv-key">{w.slice(0, sep).trim()}</span>
+                          <span className="kv-val" title={w}>
+                            {w.slice(sep + 1).trim()}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="kv-val" title={w}>
+                          {w}
+                        </span>
+                      )}
+                      <span className="pill pill-medium">Warning</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {findings.length > 0 && (
+            <div>
+              <h2 className="section-heading">Findings</h2>
+              <div className="kv-list">
+                {findings.map((f, idx) => {
+                  const badge = FINDING_BADGE[f.action];
+                  return (
+                    <div className="kv-row" key={`finding-${f.layer}-${f.item}-${idx}`}>
+                      <span className="kv-key" title={f.item}>
+                        {f.item}
+                      </span>
+                      <span className="kv-val" title={f.detail}>
+                        {f.detail}
+                      </span>
+                      <span className={`pill ${badge.cls}`}>{badge.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </>
       )}
     </>
   );
@@ -1036,8 +1197,13 @@ interface SettingsViewProps {
   options: CleanOptions;
   theme: ThemeMode;
   tools: ToolsDiagnostics | null;
+  profiles: CustomProfile[];
+  activeProfileName: string | null;
   onTheme: (t: ThemeMode) => void;
   onUpdate: (mutator: (prev: CleanOptions) => CleanOptions) => void;
+  onSaveProfile: (name: string) => Promise<void>;
+  onLoadProfile: (profile: CustomProfile) => void;
+  onRemoveProfile: (name: string) => Promise<void>;
 }
 
 const Switch: React.FC<{ checked: boolean; onChange: (v: boolean) => void; label: string }> = ({
@@ -1061,9 +1227,15 @@ const SettingsView: React.FC<SettingsViewProps> = ({
   options,
   theme,
   tools,
+  profiles,
+  activeProfileName,
   onTheme,
   onUpdate,
+  onSaveProfile,
+  onLoadProfile,
+  onRemoveProfile,
 }) => {
+  const [profileName, setProfileName] = useState('');
   const crop = options.encode.crop ?? { width: 0, height: 0, x: 0, y: 0 };
 
   const setCropField = (key: 'width' | 'height' | 'x' | 'y', val: number) => {
@@ -1074,8 +1246,76 @@ const SettingsView: React.FC<SettingsViewProps> = ({
     });
   };
 
+  const handleSubmitProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = profileName.trim();
+    if (!trimmed) return;
+    setProfileName('');
+    void onSaveProfile(trimmed);
+  };
+
+  const punchInPct = `${(options.encode.zoom_percent / 5) * 100}%`;
+
   return (
     <>
+      <div className="settings-group">
+        <h2 className="section-heading">Profiles</h2>
+        <div className="setting-row">
+          <span className="setting-label">Save Profile</span>
+          <form className="profile-save-wrap" onSubmit={handleSubmitProfile}>
+            <input
+              className="text-input profile-input"
+              type="text"
+              placeholder="Profile name"
+              aria-label="Profile Name"
+              value={profileName}
+              onChange={(e) => setProfileName(e.target.value)}
+            />
+            <button
+              type="submit"
+              className="btn btn-compact"
+              disabled={!profileName.trim()}
+            >
+              Save
+            </button>
+          </form>
+        </div>
+        {profiles.length > 0 && (
+          <div className="setting-row">
+            <span className="setting-label">Saved</span>
+            <div className="profile-chips">
+              {profiles.map((p) => {
+                const isActive =
+                  activeProfileName !== null &&
+                  activeProfileName.toLowerCase() === p.name.toLowerCase();
+                return (
+                  <div
+                    key={p.name}
+                    className={`profile-chip ${isActive ? 'active' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      className="profile-chip-load"
+                      onClick={() => onLoadProfile(p)}
+                    >
+                      {p.name}
+                    </button>
+                    <button
+                      type="button"
+                      className="profile-chip-del"
+                      aria-label={`Delete ${p.name}`}
+                      onClick={() => void onRemoveProfile(p.name)}
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
       <div className="settings-group">
         <h2 className="section-heading">Output</h2>
         <div className="setting-row">
@@ -1128,10 +1368,13 @@ const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="range-wrap">
             <input
               type="range"
+              aria-label="Punch-In"
+              aria-valuetext={`${options.encode.zoom_percent}%`}
               min={0}
               max={5}
               step={0.5}
               value={options.encode.zoom_percent}
+              style={{ '--slider-progress': punchInPct } as React.CSSProperties}
               onChange={(e) =>
                 onUpdate((p) => ({
                   ...p,
@@ -1338,7 +1581,25 @@ const SettingsView: React.FC<SettingsViewProps> = ({
   );
 };
 
+function buildPreviewProfiles(): CustomProfile[] {
+  return [
+    { name: 'Social Export', options: fallbackPreset('thorough') },
+    { name: 'Press Kit', options: fallbackPreset('standard') },
+  ];
+}
+
 function buildPreviewQueue(): QueueItem[] {
+  const imgFields = [
+    { category: 'gps' as MetadataCategory, group: 'GPS', name: 'GPSLatitude', value: '37 deg 46\' 29.64" N', sensitive: true },
+    { category: 'gps' as MetadataCategory, group: 'GPS', name: 'GPSLongitude', value: '122 deg 25\' 9.84" W', sensitive: true },
+    { category: 'camera' as MetadataCategory, group: 'EXIF', name: 'Make', value: 'Apple', sensitive: true },
+    { category: 'camera' as MetadataCategory, group: 'EXIF', name: 'Model', value: 'iPhone 15 Pro', sensitive: true },
+    { category: 'camera' as MetadataCategory, group: 'EXIF', name: 'SerialNumber', value: 'F2L9X84K10PQ', sensitive: true },
+    { category: 'author' as MetadataCategory, group: 'XMP', name: 'Creator', value: 'Joshua Santillan', sensitive: true },
+    { category: 'system' as MetadataCategory, group: 'NTFS', name: 'Zone.Identifier', value: 'Alternate data stream', sensitive: true },
+    { category: 'system' as MetadataCategory, group: 'Filesystem', name: 'ModifiedTime', value: '2026-12-27 18:14:02 UTC', sensitive: true },
+  ];
+
   const imgBefore = {
     path: 'D:\\Media\\IMG_4821.jpg',
     file_name: 'IMG_4821.jpg',
@@ -1346,18 +1607,9 @@ function buildPreviewQueue(): QueueItem[] {
     size_bytes: 4_820_410,
     risk_score: 88,
     risk_level: 'critical' as RiskLevel,
-    tag_count: 14,
-    sensitive_count: 12,
-    fields: [
-      { category: 'gps' as MetadataCategory, group: 'GPS', name: 'GPSLatitude', value: '37 deg 46\' 29.64" N', sensitive: true },
-      { category: 'gps' as MetadataCategory, group: 'GPS', name: 'GPSLongitude', value: '122 deg 25\' 9.84" W', sensitive: true },
-      { category: 'camera' as MetadataCategory, group: 'EXIF', name: 'Make', value: 'Apple', sensitive: true },
-      { category: 'camera' as MetadataCategory, group: 'EXIF', name: 'Model', value: 'iPhone 15 Pro', sensitive: true },
-      { category: 'camera' as MetadataCategory, group: 'EXIF', name: 'SerialNumber', value: 'F2L9X84K10PQ', sensitive: true },
-      { category: 'author' as MetadataCategory, group: 'XMP', name: 'Creator', value: 'Joshua Santillan', sensitive: true },
-      { category: 'system' as MetadataCategory, group: 'NTFS', name: 'Zone.Identifier', value: 'Alternate data stream', sensitive: true },
-      { category: 'system' as MetadataCategory, group: 'Filesystem', name: 'ModifiedTime', value: '2026-12-27 18:14:02 UTC', sensitive: true },
-    ],
+    tag_count: imgFields.length,
+    sensitive_count: imgFields.filter((f) => f.sensitive).length,
+    fields: imgFields,
     warnings: [],
   };
 
@@ -1378,13 +1630,13 @@ function buildPreviewQueue(): QueueItem[] {
     succeeded: true,
     verified_clean: true,
     message: 'Cleaned',
-    tags_removed: 14,
+    tags_removed: imgFields.length,
     tags_remaining: 0,
     findings: [],
     before: imgBefore,
     after: imgAfter,
     diff: {
-      removed: imgBefore.fields.map((f) => ({
+      removed: imgFields.map((f) => ({
         category: f.category,
         group: f.group,
         name: f.name,
@@ -1393,10 +1645,21 @@ function buildPreviewQueue(): QueueItem[] {
       })),
       remaining: [],
       modified: [],
-      removed_count: 14,
+      removed_count: imgFields.length,
       remaining_count: 0,
     },
   };
+
+  const docFields = [
+    { category: 'author' as MetadataCategory, group: 'docProps/core.xml', name: 'creator', value: 'Finance Lead', sensitive: true },
+    { category: 'document' as MetadataCategory, group: 'Workbook', name: 'HiddenSheets', value: 'Payroll_2026', sensitive: true },
+  ];
+
+  const videoFields = [
+    { category: 'streams' as MetadataCategory, group: 'VideoStream', name: 'Codec', value: 'hevc (3840x2160)', sensitive: true },
+    { category: 'streams' as MetadataCategory, group: 'QuickTime', name: 'CreationDate', value: '2026-12-27 14:22:09 UTC', sensitive: true },
+    { category: 'system' as MetadataCategory, group: 'Filesystem', name: 'ModifiedTime', value: '2026-12-27 14:25:00 UTC', sensitive: true },
+  ];
 
   return [
     {
@@ -1423,12 +1686,9 @@ function buildPreviewQueue(): QueueItem[] {
         size_bytes: 312_900,
         risk_score: 64,
         risk_level: 'high',
-        tag_count: 7,
-        sensitive_count: 7,
-        fields: [
-          { category: 'author', group: 'docProps/core.xml', name: 'creator', value: 'Finance Lead', sensitive: true },
-          { category: 'document', group: 'Workbook', name: 'HiddenSheets', value: 'Payroll_2026', sensitive: true },
-        ],
+        tag_count: docFields.length,
+        sensitive_count: docFields.filter((f) => f.sensitive).length,
+        fields: docFields,
         warnings: ['Hidden worksheets: Payroll_2026'],
       },
       result: null,
@@ -1447,10 +1707,10 @@ function buildPreviewQueue(): QueueItem[] {
         size_bytes: 42_500_000,
         risk_score: 42,
         risk_level: 'medium',
-        tag_count: 5,
-        sensitive_count: 4,
-        fields: [],
-        warnings: [],
+        tag_count: videoFields.length,
+        sensitive_count: videoFields.filter((f) => f.sensitive).length,
+        fields: videoFields,
+        warnings: ['HEVC SEI requires Deep or Maximum level'],
       },
       result: null,
     },

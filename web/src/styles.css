@@ -26,6 +26,7 @@
   --ok-soft: rgba(34, 197, 94, 0.14);
   --warn: #f59e0b;
   --warn-soft: rgba(245, 158, 11, 0.14);
+  --range-track: #242424;
   --scrollbar-thumb: #363636;
   --scrollbar-track: transparent;
   accent-color: var(--accent);
@@ -52,6 +53,7 @@
   --ok-soft: rgba(22, 163, 74, 0.12);
   --warn: #d97706;
   --warn-soft: rgba(217, 119, 6, 0.12);
+  --range-track: #dcdcdc;
   --scrollbar-thumb: #c4c4c4;
   --scrollbar-track: transparent;
 }
@@ -594,6 +596,11 @@ button {
   color: var(--accent);
 }
 
+.pill-rewritten {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
 .progress-track {
   width: 100%;
   height: 5px;
@@ -713,6 +720,10 @@ button {
   border-bottom: 1px solid var(--border);
 }
 
+.kv-row-single {
+  grid-template-columns: 1fr auto;
+}
+
 .kv-key {
   color: var(--text-secondary);
   font-size: 12.5px;
@@ -733,6 +744,24 @@ button {
 .kv-val.struck {
   text-decoration: line-through;
   color: var(--text-muted);
+}
+
+.kv-val-diff {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.kv-arrow {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.kv-val-after {
+  color: var(--text-primary);
+  font-weight: 500;
 }
 
 /* Rewrite Form */
@@ -874,11 +903,160 @@ button {
   gap: 12px;
 }
 
+.range-wrap input[type='range'] {
+  --slider-track-size: 6px;
+  --slider-thumb-size: 15px;
+  --slider-progress: 0%;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 156px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.range-wrap input[type='range']::-webkit-slider-runnable-track {
+  height: var(--slider-track-size);
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--accent) 0%,
+    var(--accent) var(--slider-progress),
+    var(--range-track) var(--slider-progress),
+    var(--range-track) 100%
+  );
+}
+
+.range-wrap input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--slider-thumb-size);
+  height: var(--slider-thumb-size);
+  margin-top: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+  border-radius: 50%;
+  border: 0;
+  background: var(--accent);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.range-wrap input[type='range']::-webkit-slider-thumb:hover {
+  background: var(--accent-hover);
+  transform: scale(1.08);
+}
+
+.range-wrap input[type='range']::-moz-range-track {
+  height: var(--slider-track-size);
+  border: 0;
+  border-radius: 999px;
+  background: var(--range-track);
+}
+
+.range-wrap input[type='range']::-moz-range-progress {
+  height: var(--slider-track-size);
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.range-wrap input[type='range']::-moz-range-thumb {
+  width: var(--slider-thumb-size);
+  height: var(--slider-thumb-size);
+  border-radius: 50%;
+  border: 0;
+  background: var(--accent);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.range-wrap input[type='range']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
 .range-val {
   min-width: 36px;
   text-align: right;
   color: var(--text-secondary);
   font-size: 12.5px;
+}
+
+/* Custom Profiles Row */
+.profile-save-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.profile-input {
+  width: 196px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+}
+
+.btn-compact {
+  height: 34px;
+  padding: 0 15px;
+  font-size: 12px;
+}
+
+.profile-chips {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.profile-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  overflow: hidden;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.profile-chip:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-surface-hover);
+}
+
+.profile-chip.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.profile-chip-load {
+  height: 100%;
+  padding: 0 8px 0 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.profile-chip-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 100%;
+  padding: 0 6px 0 2px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  transition: color 140ms ease;
+}
+
+.profile-chip-del:hover {
+  color: var(--accent);
 }
 
 /* About Page — Exact ISLEit Structure */

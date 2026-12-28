@@ -63,6 +63,11 @@ export interface CleanOptions {
   verify: boolean;
 }
 
+export interface CustomProfile {
+  name: string;
+  options: CleanOptions;
+}
+
 export interface Finding {
   layer: string;
   item: string;

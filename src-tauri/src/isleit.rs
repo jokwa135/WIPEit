@@ -112,6 +112,7 @@ impl IsleItClient {
             .map(|p| p.to_string_lossy().to_string())
             .unwrap_or_default();
 
+        let pid = std::process::id();
         let w = self.send_rpc(
             "isleit.pushWidget",
             json!({
@@ -122,7 +123,9 @@ impl IsleItClient {
                 "progress": ratio,
                 "accent": PLUGIN_ACCENT,
                 "pulse": true,
-                "command": exe_cmd
+                "command": exe_cmd,
+                "pid": pid,
+                "ttl_secs": 300
             }),
         );
         let a = self.send_rpc(
@@ -130,7 +133,9 @@ impl IsleItClient {
             json!({
                 "id": PLUGIN_ID,
                 "label": format!("WIPEit · {done}/{total}"),
-                "progress": ratio
+                "progress": ratio,
+                "pid": pid,
+                "ttl_secs": 300
             }),
         );
         w || a
@@ -262,6 +267,10 @@ mod tests {
         );
         assert_eq!(calls[0]["params"]["token"], "test-secret");
         assert_eq!(calls[0]["params"]["id"], "wipeit");
+        assert_eq!(calls[1]["params"]["pid"], std::process::id());
+        assert_eq!(calls[1]["params"]["ttl_secs"], 300);
+        assert_eq!(calls[2]["params"]["pid"], std::process::id());
+        assert_eq!(calls[2]["params"]["ttl_secs"], 300);
         assert_eq!(calls[3]["params"]["value"], "10 files · 42 tags removed");
     }
 }
