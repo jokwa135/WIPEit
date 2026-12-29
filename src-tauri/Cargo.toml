@@ -1,6 +1,6 @@
 [package]
 name = "wipeit"
-version = "2.0.0"
+version = "2.0.1"
 description = "Cross-platform local metadata & forensic cleaner"
 authors = ["jokwa135"]
 license = "MIT"
@@ -42,6 +42,9 @@ windows-sys = { version = "0.59", features = [
   "Win32_System_Console",
   "Win32_System_Threading",
 ] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]
 
 [dev-dependencies]
 tempfile = "3"

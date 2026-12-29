@@ -92,8 +92,8 @@ A privacy tool should tell you what it **cannot** remove:
 
 Grab the latest release from [GitHub Releases](https://github.com/jokwa135/WIPEit/releases/latest):
 
-- **Windows (x64)**: Run `WIPEit-Setup-2.0.0-x64.exe` (bundles ExifTool, FFmpeg/FFprobe, and qpdf—zero extra installs) or extract `wipeit-2.0.0-win-x64.zip`.
-- **macOS**: Install `WIPEit_2.0.0_*.dmg` (install `exiftool`, `ffmpeg`, `qpdf` via Homebrew for full format coverage).
+- **Windows (x64)**: Run `WIPEit-Setup-2.0.1-x64.exe` (bundles ExifTool, FFmpeg/FFprobe, and qpdf—zero extra installs) or extract `wipeit-2.0.1-win-x64.zip`.
+- **macOS**: Install `WIPEit_2.0.1_*.dmg` (install `exiftool`, `ffmpeg`, `qpdf` via Homebrew for full format coverage).
 - **Linux**: Install the `.deb` or `.AppImage` package (install `exiftool`, `ffmpeg`, `qpdf` from your system package manager).
 
 ### CLI Usage
@@ -113,13 +113,13 @@ npm ci
 npm run build:web
 cargo test --jobs 4
 cargo clippy --all-targets --jobs 4 -- -D warnings
-cargo build --release --jobs 4
+cargo build --release -p wipeit --features custom-protocol --jobs 4
 ```
 
 Build the Windows installer and portable ZIP (requires Inno Setup 6):
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\installer\build-win-dist.ps1 -Version 2.0.0
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\installer\build-win-dist.ps1 -Version 2.0.1
 ```
 
 ## License

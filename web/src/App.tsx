@@ -91,7 +91,7 @@ function fileNameFromPath(p: string): string {
 export const App: React.FC = () => {
   const [tab, setTab] = useState<NavTab>('wipe');
   const [theme, setTheme] = useState<ThemeMode>('dark');
-  const [version, setVersion] = useState('2.0.0');
+  const [version, setVersion] = useState('2.0.1');
   const [tools, setTools] = useState<ToolsDiagnostics | null>(null);
 
   const [preset, setPreset] = useState<CleanPreset>('standard');

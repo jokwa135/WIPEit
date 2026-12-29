@@ -1,12 +1,12 @@
 param(
-    [string]$Version = "2.0.0"
+    [string]$Version = "2.0.1"
 )
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $Exe = Join-Path $Root 'target\release\wipeit.exe'
 if (-not (Test-Path $Exe)) {
-    throw "Build release first: cargo build --release --jobs 4"
+    throw "Build release first: cargo build --release -p wipeit --features custom-protocol --jobs 4"
 }
 
 $Dist = Join-Path $Root 'dist'

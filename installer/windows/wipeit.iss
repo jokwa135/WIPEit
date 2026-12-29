@@ -1,6 +1,6 @@
 #define MyAppName "WIPEit"
 #ifndef MyAppVersion
-#define MyAppVersion "2.0.0"
+#define MyAppVersion "2.0.1"
 #endif
 #define MyAppPublisher "jokwa135"
 #define MyAppURL "https://github.com/jokwa135/WIPEit"

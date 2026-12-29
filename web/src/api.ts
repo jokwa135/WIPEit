@@ -20,7 +20,7 @@ export const isTauri = (): boolean =>
   typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
 export async function getAppVersion(): Promise<string> {
-  if (!isTauri()) return '2.0.0';
+  if (!isTauri()) return '2.0.1';
   return invoke<string>('get_app_version');
 }
 

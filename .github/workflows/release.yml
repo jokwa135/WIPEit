@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v2.0.0)"
+        description: "Release tag (e.g. v2.0.1)"
         required: true
-        default: "v2.0.0"
+        default: "v2.0.1"
 
 permissions:
   contents: write
@@ -44,7 +44,7 @@ jobs:
       - name: Run Rust tests & build release
         run: |
           cargo test --jobs 4
-          cargo build --release --jobs 4
+          cargo build --release -p wipeit --features custom-protocol --jobs 4
 
       - name: Package Windows Setup & Portable ZIP
         shell: pwsh
