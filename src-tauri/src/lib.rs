@@ -1,4 +1,4 @@
-#[cfg(all(not(debug_assertions), not(feature = "custom-protocol")))]
+#[cfg(all(not(debug_assertions), dev))]
 compile_error!(
     "Release builds of WIPEit must enable --features custom-protocol (or use `tauri build`) so web/dist is embedded instead of devUrl."
 );
